@@ -12,6 +12,10 @@ const LEXICON_DB = path.join(__dirname, 'data', 'lexicon.db');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const APP_DB = path.join(DATA_DIR, 'app.db');
 const SESSION_DAYS = 30;
+// Deploy button: a Render deploy hook URL (keep it secret) and the emails of accounts allowed to press it.
+const DEPLOY_HOOK_URL = process.env.DEPLOY_HOOK_URL || '';
+const ADMIN_EMAILS = new Set(String(process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean));
+const STARTED_AT = new Date().toISOString(); // a new deploy starts a new process, so this changes
 // Behind a hosting platform's HTTPS proxy (Render, a cloud load balancer, nginx): read the client address and scheme from its headers.
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const clientIp = req => (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
@@ -126,7 +130,8 @@ function readBody(req) {
     req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch (e) { bad(e); } });
   });
 }
-const publicUser = id => { const u = Q.userById.get(id); return { name: u.name, email: u.email || null }; };
+const canDeploy = u => Boolean(DEPLOY_HOOK_URL && u.email && ADMIN_EMAILS.has(u.email.toLowerCase()));
+const publicUser = id => { const u = Q.userById.get(id); return { name: u.name, email: u.email || null, canDeploy: canDeploy(u) }; };
 const normEmail = v => { const e = String(v || '').trim().toLowerCase(); return e.length <= 254 && /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : null; };
 const codeHash = (email, code) => crypto.createHash('sha256').update(email + '|' + code).digest('hex');
 // Returns an error message, or null when the code is right (and then uses it up). Five wrong tries void the code.
@@ -261,6 +266,23 @@ async function api(req, res, route, url) {
     return send(res, 200, { user: publicUser(me.id) });
   }
 
+  // which server process is answering; the deploy button watches this change
+  if (route === 'version' && req.method === 'GET') return send(res, 200, { startedAt: STARTED_AT });
+  // start a deploy through the hosting platform's deploy hook (admins only)
+  if (route === 'deploy' && req.method === 'POST') {
+    if (!me) return send(res, 401, { error: '登录已过期，请重新登录' });
+    const u = Q.userById.get(me.id);
+    if (!canDeploy(u)) return send(res, 403, { error: '这个账号不能部署' });
+    try {
+      const r = await fetch(DEPLOY_HOOK_URL, { method: 'POST', signal: AbortSignal.timeout(15000) });
+      if (!r.ok) return send(res, 502, { error: `部署平台拒绝了请求（${r.status}）` });
+    } catch (e) {
+      console.error('[deploy] 调用部署钩子失败：', e.message);
+      return send(res, 502, { error: '连不上部署平台' });
+    }
+    console.log(`[deploy] ${u.email} 触发了部署`);
+    return send(res, 202, { startedAt: STARTED_AT });
+  }
   if (route === 'logout' && req.method === 'POST') {
     if (me) Q.dropSession.run(me.key);
     res.setHeader('Set-Cookie', cookie(req, '', 0));

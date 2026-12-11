@@ -1,3 +1,9 @@
+/* Tailwind v4 theme and utilities, without its preflight reset (the page keeps its own element defaults). */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "./";
+
 /* 词根驿站 — a stamp-rally book for word formation.
    Layout: one quiet paper column; the morpheme tiles and the ink stamps carry the colour and the motion. */
 :root {
@@ -24,16 +30,19 @@
   --gold: #F0B54C; --ok: #4FD0B8; --bad: #FF7B69; --plum: #C98BEB;
   --shadow: 0 1px 0 rgba(0,0,0,.3), 0 16px 36px -18px rgba(0,0,0,.75); color-scheme: dark }
 
-* { box-sizing: border-box; }
-html, body { margin: 0; }
-body { background: var(--bg); color: var(--fg); font: 16px/1.65 var(--f-zh); -webkit-tap-highlight-color: transparent; text-rendering: optimizeLegibility; }
+/* Element defaults sit in the base layer, so Tailwind utilities (used by the Liquid Glass button) can override them. */
+@layer base {
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 16px/1.65 var(--f-zh); -webkit-tap-highlight-color: transparent; text-rendering: optimizeLegibility; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { font-family: var(--f-head); font-weight: 900; line-height: 1.2; text-wrap: balance; }
+}
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
-button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
-button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; }
-h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font-family: var(--f-head); font-weight: 900; line-height: 1.2; text-wrap: balance; }
 .wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .narrow { max-width: 760px; }
 .muted { color: var(--muted); } .small { font-size: .86rem; } .num { font-variant-numeric: tabular-nums; font-family: var(--f-word); }

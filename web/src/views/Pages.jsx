@@ -8,6 +8,19 @@ import Overlay, { SheetTop } from '../components/Overlay.jsx';
 import SplitText from '../components/rb/SplitText.jsx';
 import CountUp from '../components/rb/CountUp.jsx';
 import Magnet from '../components/rb/Magnet.jsx';
+import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Start a deploy, then wait until a new server process answers: that is when the new version is live.
+async function deployAndWait(store) {
+  const { startedAt } = await store.deploy();
+  const until = Date.now() + 20 * 60e3;
+  while (Date.now() < until) {
+    await wait(5000);
+    try { const v = await store.version(); if (v.startedAt !== startedAt) return; } catch { /* the server is restarting */ }
+  }
+  throw new Error('等了 20 分钟还没有新版本上线，请到部署平台查看');
+}
 
 const WordList = ({ D, ids }) => (
   <ul className="wl">
@@ -196,7 +209,34 @@ export function Me({ D, P, user, store, onReview, onToggleSound, onLogout, onBin
         <p className="small muted">{store.note}</p>
         {store.logout && <button className="btn ghost" onClick={onLogout}>退出登录</button>}
       </div>
+      {store.deploy && user.canDeploy && <DeploySection store={store} />}
     </div>
+  );
+}
+
+// Admins only: redeploy the site from its repository.
+function DeploySection({ store }) {
+  const [err, setErr] = useState('');
+  return (
+    <>
+      <div className="section-h"><h2>网站部署</h2></div>
+      <div style={{ display: 'grid', gap: 10, justifyItems: 'start' }}>
+        <p className="small muted">从 GitHub 仓库重新部署网站。按下后会一直等到新版本上线，通常要几分钟。</p>
+        <GlassActionButton
+          size="lg"
+          material="tinted"
+          className="bg-[var(--fg)] text-[var(--bg)]"
+          pendingLabel="Deploying…"
+          successLabel="Deployed"
+          errorLabel="Deploy failed, press to retry"
+          onAction={() => { setErr(''); return deployAndWait(store); }}
+          onActionError={e => setErr(e.message)}
+        >
+          Deploy
+        </GlassActionButton>
+        {err && <p className="err" role="alert">{err}</p>}
+      </div>
+    </>
   );
 }
 

@@ -21,6 +21,11 @@ services:
         sync: false
       - key: SMTP_PASS
         sync: false
+      # the Deploy button on the profile page: this service's Deploy Hook URL (Settings > Deploy Hook) and who may press it
+      - key: DEPLOY_HOOK_URL
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
     disk:
       name: accounts
       mountPath: /data

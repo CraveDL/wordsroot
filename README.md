@@ -24,6 +24,7 @@ npm run dev         # 前端热更新（另开一个终端运行 node server.js 
 - 路线图：每章的道路用 DrawSVG 画出，已通关的部分上色，当前站有脉冲光圈
 - 拼词块：词块用 Flip 从下方飞进拼写槽
 - 结算：站章砸下盖印、星星依次弹出、经验数字滚动；点击处有火花（ClickSpark）
+- 「我的」页的 Deploy 按钮用 Liquid Glass UI 的 GlassActionButton（`web/src/components/liquid-glass/`，用 shadcn CLI 安装，不要手改；重装：在 `web/` 里运行 `npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/action-button.json --overwrite`）。它需要 Tailwind CSS v4（只加载了主题和工具类，没有加载 Tailwind 的重置样式）和 `@/` 别名
 
 ## 数据
 
@@ -50,6 +51,7 @@ npm run dev         # 前端热更新（另开一个终端运行 node server.js 
 - `GET /api/groups?category=p`：构词分组及词条数（category 可省略）
 - `GET /api/words?category=r&group=626`：某个分组的词条
 - `GET /api/words?q=spect`：按单词开头或释义搜索
+- 部署：`POST /api/deploy`（仅管理员）、`GET /api/version`
 - 账号：`POST /api/email-code`（`purpose`：register / reset / bind）、`POST /api/register`、`POST /api/login`、`POST /api/reset-password`、`POST /api/bind-email`、`POST /api/logout`、`GET /api/me`、`PUT /api/progress`
 
 学习进度按驿站 key、章节 key 和单词保存，并记下词库版本。用旧词库存的进度在登录时按单词换算：新驿站里有一半以上的词在旧版通关过，就算已通关（对照表在 `data/legacy.json`）。
@@ -106,6 +108,12 @@ docker compose up -d
 - `SMTP_HOST`、`SMTP_PORT`（默认 465）、`SMTP_USER`、`SMTP_PASS`：发验证码用的邮箱
 - `MAIL_FROM`：发件地址，默认同 `SMTP_USER`
 - `SMTP_SECURE=0`：用 587 或 25 端口时设置（服务器支持时会自动升级 STARTTLS）
+- `DEPLOY_HOOK_URL`：部署平台的部署钩子地址（Render 在服务的 Settings → Deploy Hook 里），要保密
+- `ADMIN_EMAILS`：可以使用部署按钮的账号邮箱，多个用逗号分隔
+
+### 部署按钮
+
+两个变量都设置后，`ADMIN_EMAILS` 里的账号在「我的」页底部会看到 Deploy 按钮。按下后服务器调用部署钩子，按钮显示 Deploying…，页面每 5 秒问一次服务器是哪个进程在回答，等到新进程上线才显示 Deployed ✓（最多等 20 分钟）。其他账号看不到这个按钮，接口也会拒绝。
 
 ## 上线前
 

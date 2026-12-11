@@ -29,6 +29,8 @@ function serverStore(first) {
     login: async f => { const j = await api('login', 'POST', { account: f.account, password: f.password }); return { user: j.user, saved: j.progress }; },
     reset: async f => { const j = await api('reset-password', 'POST', { email: f.email, code: f.code, password: f.password }); return { user: j.user, saved: j.progress }; },
     bindEmail: async (email, code) => (await api('bind-email', 'POST', { email, code })).user,
+    deploy: () => api('deploy', 'POST'),
+    version: () => api('version'),
     logout: () => api('logout', 'POST').catch(() => {}),
     save: progress => api('progress', 'PUT', { progress }),
   };
